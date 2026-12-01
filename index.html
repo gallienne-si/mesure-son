@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Mesure au son – SI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#0f172a;--panel:#16213a;--panel2:#1e2b48;--ink:#e2e8f0;--mut:#94a3b8;--pri:#38bdf8;--acc:#f97316;--ok:#22c55e;--wa:#f59e0b;--ko:#ef4444;--line:#2a3a5c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
+header h1{font-size:19px;margin:0;font-weight:800}
+header h1 span{color:var(--acc)}
+#sysSel{margin-left:auto;font-size:13px;max-width:52%}
+nav{display:flex;gap:4px;padding:6px 10px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+nav button{flex:1;background:transparent;color:var(--mut);border:0;padding:9px 4px;border-radius:10px;font:600 14px system-ui}
+nav button.on{background:var(--panel2);color:#fff}
+main{padding:10px 12px 90px;max-width:900px;margin:auto}
+.view{display:none}.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.big{font:800 46px/1.05 system-ui;letter-spacing:-1px}
+.big small{font-size:20px;font-weight:600;color:var(--mut);letter-spacing:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sub{color:var(--mut);font-size:14px}
+button.b,label.b{display:inline-block;font:700 16px system-ui;border:0;border-radius:12px;padding:12px 16px;background:var(--pri);color:#0f172a}
+.b.sec{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+button.b.go,label.b.go{background:var(--acc);color:#fff}
+button.b.wide{width:100%}
+button.b:disabled{opacity:.45}
+input,select{font:16px system-ui;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+canvas{width:100%;display:block;border-radius:12px;background:#000}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font:700 13px system-ui}
+.b-ok{background:rgba(34,197,94,.18);color:#86efac}.b-wa{background:rgba(245,158,11,.18);color:#fcd34d}.b-ko{background:rgba(239,68,68,.18);color:#fca5a5}
+.msg{padding:10px 12px;border-radius:12px;margin-top:10px;font-size:14px;display:none}
+.msg.on{display:block}.msg.wa{background:rgba(245,158,11,.14);color:#fcd34d}.msg.ok{background:rgba(34,197,94,.14);color:#86efac}.msg.ko{background:rgba(239,68,68,.14);color:#fca5a5}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}
+.tw{overflow-x:auto}
+.steps{counter-reset:s;padding-left:0;list-style:none;margin:0}
+.steps li{counter-increment:s;padding:6px 0 6px 34px;position:relative;font-size:15px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:5px;width:24px;height:24px;border-radius:50%;background:var(--panel2);color:var(--pri);font-weight:800;display:grid;place-items:center;font-size:13px}
+.level{height:8px;border-radius:8px;background:var(--panel2);overflow:hidden;margin-top:8px}
+.level i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--wa),var(--ko))}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:420px;width:92vw}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);margin:8px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;margin-top:8px}
+.kv b{text-align:right;color:#fff}
+h2{font-size:17px;margin:0 0 8px}
+p{line-height:1.45}
+.legend{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--mut);margin-top:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mesure <span>au son</span></h1>
+  <select id="sysSel"></select>
+</header>
+<nav>
+  <button data-v="direct" class="on">🎙️ Direct</button>
+  <button data-v="fichier">📁 Fichier</button>
+  <button data-v="res">📋 Mesures</button>
+  <button data-v="aide">❔ Aide</button>
+</nav>
+<main>
+
+<!-- ============ DIRECT ============ -->
+<section class="view on" id="v-direct">
+  <div class="card">
+    <div class="row"><span class="sub">Vitesse du moteur</span><span id="conf" class="badge b-ko" style="margin-left:auto">—</span></div>
+    <div class="big" id="rpm">— <small>tr/min</small></div>
+    <div class="kv">
+      <span>Fréquence de rotation</span><b id="fHz">— Hz</b>
+      <span>Vitesse angulaire ω</span><b id="omega">— rad/s</b>
+    </div>
+    <div class="level"><i id="lvl"></i></div>
+    <div class="msg" id="dMsg"></div>
+  </div>
+  <div class="card" style="padding:10px">
+    <canvas id="spec" width="900" height="300"></canvas>
+    <div class="legend"><span>0 Hz</span><span>spectre (moyenne sur 1 s), raies repérées en orange</span><span id="fmaxLbl">1500 Hz</span></div>
+    <canvas id="wf" width="900" height="260" style="margin-top:8px"></canvas>
+    <div class="legend"><span>spectrogramme : le temps défile vers le bas</span></div>
+  </div>
+  <div class="row">
+    <button class="b go" id="btnStart" style="flex:1">▶ Démarrer le micro</button>
+    <button class="b sec" id="btnBg" disabled title="Moteurs arrêtés">🔇 Bruit de fond</button>
+  </div>
+  <button class="b wide" id="btnCapture" disabled style="margin-top:8px">📌 Enregistrer cette mesure</button>
+</section>
+
+<!-- ============ FICHIER ============ -->
+<section class="view" id="v-fichier">
+  <div class="card">
+    <h2>Analyser un enregistrement</h2>
+    <p class="sub" style="margin-top:0">Enregistrement fait avec le dictaphone du téléphone (m4a, mp3, wav…). L'application repère automatiquement les paliers (moteur en marche) séparés par des silences.</p>
+    <div class="row">
+      <label class="b sec" style="cursor:pointer">📂 Ouvrir un fichier son<input type="file" id="fileIn" accept="audio/*,.m4a,.wav,.mp3,.aac,.ogg" hidden></label>
+      <label class="b sec" style="cursor:pointer">🔇 Fichier « bruit de fond »<input type="file" id="fileBg" accept="audio/*,.m4a,.wav,.mp3,.aac,.ogg" hidden></label>
+    </div>
+    <div class="msg" id="fMsg"></div>
+  </div>
+  <div class="card" style="padding:10px;display:none" id="fileCard">
+    <canvas id="fspec" width="900" height="360"></canvas>
+    <div class="legend"><span id="fDur"></span><span>touchez un palier pour voir son spectre</span></div>
+    <canvas id="fsel" width="900" height="220" style="margin-top:8px"></canvas>
+    <div class="tw" style="margin-top:10px"><table id="fTab"></table></div>
+    <button class="b wide" id="btnAddAll" style="margin-top:10px">📌 Ajouter ces paliers aux mesures</button>
+  </div>
+</section>
+
+<!-- ============ MESURES ============ -->
+<section class="view" id="v-res">
+  <div class="card">
+    <h2>Mes mesures</h2>
+    <p class="sub" style="margin-top:0">Saisissez la vitesse de la roue mesurée (tachymètre, comptage…) : l'application calcule le rapport de transmission k = N<sub>moteur</sub> / N<sub>roue</sub>.</p>
+    <div class="tw"><table id="rTab"></table></div>
+    <p class="sub" style="margin:6px 0 0">N en tr/min · ω en rad/s · k sans unité</p>
+    <div class="row" style="margin-top:12px">
+      <button class="b" id="btnCsv">⬇️ Exporter (CSV)</button>
+      <button class="b sec" id="btnCopy">📋 Copier</button>
+      <button class="b sec" id="btnClear" style="margin-left:auto">🗑️ Tout effacer</button>
+    </div>
+    <div class="msg" id="rMsg"></div>
+  </div>
+  <div class="card" id="ratioCard" style="display:none">
+    <h2>Rapport de transmission moyen</h2>
+    <div class="big" id="kMean">—</div>
+    <p class="sub" id="kInfo"></p>
+  </div>
+</section>
+
+<!-- ============ AIDE ============ -->
+<section class="view" id="v-aide">
+  <div class="card">
+    <h2>Mesurer en 5 étapes</h2>
+    <ol class="steps">
+      <li>Mettez le robot sur un support, <b>roues dans le vide</b>. Salle calme, pas de discussion.</li>
+      <li>Touchez <b>▶ Démarrer le micro</b> et autorisez le micro.</li>
+      <li>Moteurs arrêtés (robot allumé), touchez <b>🔇 Bruit de fond</b> et attendez 3 s. L'application apprend les bruits qui ne viennent pas du moteur.</li>
+      <li>Lancez le moteur et approchez <b>le bas du téléphone (le micro) à 2–3 cm du moteur</b>. Attendez que le badge passe au vert.</li>
+      <li>Touchez <b>📌 Enregistrer cette mesure</b> et notez la consigne. Recommencez pour chaque consigne.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>Comment l'application mesure-t-elle la vitesse ?</h2>
+    <p>Un moteur à courant continu « chante » : à chaque tour, ses <b>lames de collecteur</b> passent sous les balais et créent des impulsions. Le son contient alors une série de raies régulièrement espacées, appelée un <b>peigne</b>.</p>
+    <p>L'écart entre deux raies voisines est égal à la <b>fréquence de rotation du moteur</b> f (en Hz, c'est-à-dire en tours par seconde). L'application cherche ce peigne dans le spectre, puis calcule :</p>
+    <p style="text-align:center;font-weight:700">N = 60 × f (tr/min) &nbsp;&nbsp; et &nbsp;&nbsp; ω = 2π × f (rad/s)</p>
+    <p class="sub">Le badge indique la netteté du peigne : ✔ fiable, ⚠ douteux, ✖ pas de peigne trouvé. À basse vitesse, le moteur est plus silencieux et la mesure devient fragile.</p>
+  </div>
+  <div class="card">
+    <h2>Installer l'application</h2>
+    <p><b>Android (Chrome)</b> : menu ⋮ → « Ajouter à l'écran d'accueil » ou « Installer l'application ».<br><b>iPhone (Safari)</b> : bouton Partager → « Sur l'écran d'accueil ».<br>Une fois installée, elle fonctionne sans connexion internet.</p>
+    <p class="sub">Aucune donnée n'est envoyée : le son est analysé dans le téléphone et les mesures restent dans le téléphone.</p>
+    <p class="sub" id="ver"></p>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <h2>Enregistrer la mesure</h2>
+    <div class="kv"><span>Vitesse moteur</span><b id="dRpm"></b><span>Fiabilité</span><b id="dConf"></b></div>
+    <label class="f">Consigne (ex. 255, 200…)<input id="dCons" inputmode="decimal" autocomplete="off"></label>
+    <label class="f">Vitesse de la roue mesurée (tr/min) – facultatif<input id="dRoue" inputmode="decimal" autocomplete="off"></label>
+    <div class="row" style="margin-top:10px"><button class="b sec" value="cancel" type="submit">Annuler</button><button class="b" value="ok" type="submit" style="margin-left:auto">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const VERSION='1.0 (01/12/2026)';
+const $=id=>document.getElementById(id);
+const fr=(x,d=1)=>Number.isFinite(x)?x.toFixed(d).replace('.',','):'—';
+const num=s=>{const v=parseFloat(String(s).replace(',','.').replace(/\s/g,''));return Number.isFinite(v)?v:null;};
+$('ver').textContent='Version '+VERSION;
+
+/* ---------- systèmes (profils) ---------- */
+const SYSTEMS=[
+ {id:'maqueen',nom:'Maqueen Lite (moteur N20)',fmin:35,fmax:260,hmax:8,fDisp:1500},
+ {id:'generique',nom:'Moteur CC générique',fmin:15,fmax:400,hmax:8,fDisp:3000}
+];
+let SYS=SYSTEMS[0];
+$('sysSel').innerHTML=SYSTEMS.map((s,i)=>`<option value="${i}">${s.nom}</option>`).join('');
+try{const k=localStorage.getItem('ms_sys');if(k!==null){$('sysSel').value=k;SYS=SYSTEMS[+k]||SYS;}}catch(e){}
+$('sysSel').onchange=()=>{SYS=SYSTEMS[+$('sysSel').value];try{localStorage.setItem('ms_sys',$('sysSel').value)}catch(e){};$('fmaxLbl').textContent=SYS.fDisp+' Hz';};
+$('fmaxLbl').textContent=SYS.fDisp+' Hz';
+
+/* ---------- navigation ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+  if(b.dataset.v==='res')renderRes();});
+function msg(el,c,t){el.className='msg on '+c;el.innerHTML=t;}
+function unmsg(el){el.className='msg';}
+
+/* ---------- analyse : détection du peigne ---------- */
+/* P : spectre de puissance linéaire (tableau), df : résolution (Hz), bg : spectre de fond (même taille) ou null */
+function whiten(P,df){
+  const n=P.length,L=new Float32Array(n);for(let i=0;i<n;i++)L[i]=10*Math.log10(P[i]+1e-20);
+  const half=Math.max(8,Math.round(25/df)),W=new Float32Array(n);
+  // ligne de base : moyenne glissante du log (fenêtre ±25 Hz), calculée par sommes cumulées
+  const c=new Float64Array(n+1);for(let i=0;i<n;i++)c[i+1]=c[i]+L[i];
+  for(let i=0;i<n;i++){const a=Math.max(0,i-half),b=Math.min(n,i+half+1);W[i]=L[i]-(c[b]-c[a])/(b-a);}
+  return W;
+}
+function detect(P,df,bgW){
+  const W=whiten(P,df);
+  const n=W.length;
+  if(bgW){for(let i=0;i<n;i++){if(bgW[i]>6){for(let k=-2;k<=2;k++){const j=i+k;if(j>=0&&j<n)W[j]=Math.min(W[j],0);}}}}
+  for(let i=0;i<n;i++)W[i]=Math.max(0,Math.min(20,W[i]));
+  const H=SYS.hmax,wt=[0,.8,.3,.3,.3,.6,1,.6,.3,.2,.2];let ws=0;for(let h=1;h<=H;h++)ws+=wt[h];
+  const peakAt=(f)=>{const tol=Math.max(1,Math.round(Math.max(0.004*f,df)/df));const c=Math.round(f/df);let best=0,bi=c;
+    for(let j=c-tol;j<=c+tol;j++){if(j>0&&j<n-1&&W[j]>best){best=W[j];bi=j;}}return [best,bi];};
+  let bestS=-1,bestF=0;
+  const step=df/4;
+  for(let f0=SYS.fmin;f0<=SYS.fmax;f0+=step){let s=0;for(let h=1;h<=H;h++){if(h*f0>=n*df)break;s+=wt[h]*peakAt(h*f0)[0];}s/=ws;
+    // la raie de commutation (5, 6 ou 7 × f) doit exister
+    if(Math.max(peakAt(5*f0)[0],peakAt(6*f0)[0],peakAt(7*f0)[0])<5)s*=0.4;
+    if(s>bestS){bestS=s;bestF=f0;}}
+  // affinage : moyenne pondérée des positions des raies / h (interpolation parabolique)
+  let sw=0,sf=0;const lines=[];
+  for(let h=1;h<=H;h++){const [v,j]=peakAt(h*bestF);if(v>5&&j>0&&j<n-1){
+      const a=W[j-1],b=W[j],c=W[j+1];const den=a-2*b+c;const d=den!==0?0.5*(a-c)/den:0;const fp=(j+Math.max(-.5,Math.min(.5,d)))*df;
+      sw+=v*h;sf+=v*h*(fp/h);lines.push(fp);} }
+  const f=sw>0?sf/sw:bestF;
+  return {f,score:bestS,lines,nlines:lines.length,W};
+}
+function confOf(r){if(!r||r.score<3||r.nlines<2)return 0;if(r.score>=5&&r.nlines>=3)return 2;return 1;}
+const CONF_TXT=['✖ pas de peigne','⚠ douteux','✔ fiable'],CONF_CLS=['b-ko','b-wa','b-ok'];
+
+/* ---------- FFT (radix 2) pour l'analyse de fichiers ---------- */
+function fftPow(re){const n=re.length,im=new Float64Array(n);
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){const t=re[i];re[i]=re[j];re[j]=t;}}
+  for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const a=i+j,b=a+len/2;const xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;
+      re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}
+  const P=new Float32Array(n/2);for(let i=0;i<n/2;i++)P[i]=re[i]*re[i]+im[i]*im[i];return P;}
+const NF=16384;const HANN=new Float64Array(NF);for(let i=0;i<NF;i++)HANN[i]=0.5-0.5*Math.cos(2*Math.PI*i/(NF-1));
+function avgSpectrum(x,a,b){const P=new Float32Array(NF/2);let k=0;
+  for(let s=a;s+NF<=b;s+=NF/2){const re=new Float64Array(NF);for(let i=0;i<NF;i++)re[i]=x[s+i]*HANN[i];const p=fftPow(re);for(let i=0;i<NF/2;i++)P[i]+=p[i];k++;}
+  if(k)for(let i=0;i<NF/2;i++)P[i]/=k;return {P,k};}
+
+/* ---------- dessin ---------- */
+function cmap(v){v=Math.max(0,Math.min(1,v));const r=Math.round(255*Math.min(1,v*1.8)),g=Math.round(255*Math.max(0,Math.min(1,(v-.35)*1.7))),b=Math.round(255*Math.max(0,Math.min(1,v<.3?v*2.4:(.6-v)*2+ (v>.85?(v-.85)*5:0))));return [r,g,b];}
+function drawSpectrum(cv,W,df,fDisp,lines,f0){
+  const c=cv.getContext('2d'),w=cv.width,h=cv.height;c.fillStyle='#0b1222';c.fillRect(0,0,w,h);
+  c.strokeStyle='#1e2b48';c.lineWidth=1;c.fillStyle='#64748b';c.font='20px system-ui';
+  const stepG=fDisp>2000?500:250;for(let f=stepG;f<fDisp;f+=stepG){const x=f/fDisp*w;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.fillText(f,x+4,22);}
+  if(f0>0)for(let k=1;k*f0<fDisp;k++){const x=k*f0/fDisp*w;c.strokeStyle='rgba(249,115,22,.25)';c.setLineDash([6,6]);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.setLineDash([]);}
+  if(W){c.strokeStyle='#38bdf8';c.lineWidth=2;c.beginPath();const nb=Math.min(W.length,Math.floor(fDisp/df));
+    for(let i=0;i<nb;i++){const x=i*df/fDisp*w,y=h-8-Math.max(0,Math.min(25,W[i]))/25*(h-30);i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+  (lines||[]).forEach(f=>{if(f<fDisp){const x=f/fDisp*w;c.fillStyle='#f97316';c.beginPath();c.moveTo(x,h-6);c.lineTo(x-8,h-22);c.lineTo(x+8,h-22);c.fill();}});
+}
+const wf=$('wf'),wfc=wf.getContext('2d');
+function pushWaterfall(W,df,fDisp){
+  const w=wf.width,h=wf.height;wfc.drawImage(wf,0,0,w,h-2,0,2,w,h-2);
+  const img=wfc.createImageData(w,2);
+  for(let x=0;x<w;x++){const i=Math.floor(x/w*fDisp/df);const v=W&&i<W.length?Math.max(0,W[i])/22:0;const [r,g,b]=cmap(v);
+    for(let y=0;y<2;y++){const o=(y*w+x)*4;img.data[o]=r;img.data[o+1]=g;img.data[o+2]=b;img.data[o+3]=255;}}
+  wfc.putImageData(img,0,0);
+}
+wfc.fillStyle='#000';wfc.fillRect(0,0,wf.width,wf.height);
+drawSpectrum($('spec'),null,1,SYS.fDisp,[],0);
+
+/* ---------- DIRECT (micro) ---------- */
+let actx=null,an=null,stream=null,running=false,buf=null,acc=null,accN=0,lastT=0,bgW=null,bgCollect=null,cur=null;
+function showReading(r){
+  cur=r;const c=confOf(r);
+  $('conf').className='badge '+CONF_CLS[c];$('conf').textContent=CONF_TXT[c];
+  if(c>0){$('rpm').innerHTML=Math.round(r.f*60).toLocaleString('fr-FR')+' <small>tr/min</small>';$('fHz').textContent=fr(r.f,1)+' Hz';$('omega').textContent=fr(2*Math.PI*r.f,0)+' rad/s';}
+  else{$('rpm').innerHTML='— <small>tr/min</small>';$('fHz').textContent='— Hz';$('omega').textContent='— rad/s';}
+  $('btnCapture').disabled=c===0;
+}
+async function startMic(){
+  if(running){stopMic();return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg($('dMsg'),'ko','Le micro n’est pas disponible ici. L’application doit être ouverte depuis son adresse https (ou installée). Vous pouvez utiliser l’onglet 📁 Fichier.');return;}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){msg($('dMsg'),'ko','Micro refusé ou indisponible ('+e.name+'). Autorisez le micro dans les réglages du navigateur.');return;}
+  actx=new (window.AudioContext||window.webkitAudioContext)();
+  const src=actx.createMediaStreamSource(stream);an=actx.createAnalyser();an.fftSize=32768;an.smoothingTimeConstant=0;src.connect(an);
+  buf=new Float32Array(an.frequencyBinCount);acc=new Float64Array(an.frequencyBinCount);accN=0;running=true;
+  $('btnStart').textContent='■ Arrêter';$('btnBg').disabled=false;unmsg($('dMsg'));
+  if(!bgW)msg($('dMsg'),'wa','Conseil : moteurs arrêtés, touchez 🔇 Bruit de fond pour que l’application ignore les bruits de la salle.');
+  loop();
+}
+function stopMic(){running=false;try{stream.getTracks().forEach(t=>t.stop());actx.close();}catch(e){}$('btnStart').textContent='▶ Démarrer le micro';$('btnBg').disabled=true;}
+function loop(){
+  if(!running)return;
+  an.getFloatFrequencyData(buf);
+  let rms=0;for(let i=0;i<buf.length;i++){const p=Math.pow(10,buf[i]/10);acc[i]+=p;rms+=p;}accN++;
+  $('lvl').style.width=Math.max(0,Math.min(100,(10*Math.log10(rms+1e-20)+40)*1.6))+'%';
+  const now=performance.now();
+  if(now-lastT>330&&accN>0){lastT=now;
+    const df=actx.sampleRate/an.fftSize;const P=new Float32Array(acc.length);for(let i=0;i<acc.length;i++)P[i]=acc[i]/accN;
+    // moyenne glissante ≈ 1 s
+    for(let i=0;i<acc.length;i++)acc[i]*=0.5;accN*=0.5;
+    if(bgCollect){bgCollect.push(P);if(bgCollect.length>=9){const B=new Float32Array(P.length);bgCollect.forEach(q=>{for(let i=0;i<q.length;i++)B[i]+=q[i]/bgCollect.length;});bgW=whiten(B,df);bgCollect=null;
+        msg($('dMsg'),'ok','Bruit de fond enregistré. Lancez le moteur et approchez le micro.');$('btnBg').textContent='🔇 Bruit de fond ✔';}}
+    const r=detect(P,df,bgW);
+    showReading(bgCollect?null:r);
+    drawSpectrum($('spec'),r.W,df,SYS.fDisp,confOf(r)?r.lines:[],confOf(r)?r.f:0);
+    pushWaterfall(r.W,df,SYS.fDisp);
+  }
+  requestAnimationFrame(loop);
+}
+$('btnStart').onclick=startMic;
+$('btnBg').onclick=()=>{bgCollect=[];msg($('dMsg'),'wa','Écoute du bruit de fond pendant 3 s… gardez les moteurs à l’arrêt.');};
+
+/* ---------- mesures ---------- */
+let MES=[];try{MES=JSON.parse(localStorage.getItem('ms_mesures')||'[]');}catch(e){MES=[];}
+const saveMes=()=>{try{localStorage.setItem('ms_mesures',JSON.stringify(MES))}catch(e){}};
+function addMes(m){MES.push(Object.assign({date:new Date().toISOString(),systeme:SYS.nom},m));saveMes();}
+$('btnCapture').onclick=()=>{if(!cur)return;const snap=Object.assign({},cur);const c=confOf(snap);
+  $('dRpm').textContent=Math.round(snap.f*60).toLocaleString('fr-FR')+' tr/min';$('dConf').textContent=CONF_TXT[c];$('dCons').value='';$('dRoue').value='';
+  $('dlg').returnValue='';$('dlg').showModal();
+  $('dlg').onclose=()=>{if($('dlg').returnValue!=='ok')return;addMes({source:'micro',consigne:$('dCons').value.trim(),f:+snap.f.toFixed(2),fiab:c,roue:num($('dRoue').value)});
+    msg($('dMsg'),'ok','Mesure enregistrée ('+MES.length+' au total). Voir l’onglet 📋 Mesures.');};
+};
+function renderRes(){
+  const T=$('rTab');
+  if(!MES.length){T.innerHTML='<tr><td class="sub" style="text-align:left">Aucune mesure pour l’instant.</td></tr>';$('ratioCard').style.display='none';return;}
+  T.innerHTML='<tr><th>#</th><th>Cons.</th><th>N moteur</th><th>ω</th><th>Fiab.</th><th>N roue</th><th>k</th><th></th></tr>'+
+   MES.map((m,i)=>{const N=m.f*60;const k=m.roue?N/m.roue:null;return `<tr><td>${i+1}</td><td>${m.consigne||'—'}</td><td>${Math.round(N).toLocaleString('fr-FR')}</td><td>${fr(2*Math.PI*m.f,0)}</td><td>${['✖','⚠','✔'][m.fiab]}</td>
+     <td><input data-i="${i}" class="roue" inputmode="decimal" value="${m.roue!=null?String(m.roue).replace('.',','):''}" style="width:86px;text-align:right;padding:5px"></td><td>${k?fr(k,1):'—'}</td><td><button class="b sec del" data-i="${i}" style="padding:4px 9px;font-size:13px">✕</button></td></tr>`;}).join('');
+  T.querySelectorAll('.roue').forEach(inp=>inp.onchange=()=>{MES[+inp.dataset.i].roue=num(inp.value);saveMes();renderRes();});
+  T.querySelectorAll('.del').forEach(b=>b.onclick=()=>{MES.splice(+b.dataset.i,1);saveMes();renderRes();});
+  const ks=MES.filter(m=>m.roue&&m.fiab===2).map(m=>m.f*60/m.roue);
+  if(ks.length){const mean=ks.reduce((a,b)=>a+b,0)/ks.length;const sd=Math.sqrt(ks.reduce((a,b)=>a+(b-mean)**2,0)/ks.length);
+    $('ratioCard').style.display='';$('kMean').textContent='k ≈ '+fr(mean,1);$('kInfo').textContent=`Moyenne sur ${ks.length} mesure${ks.length>1?'s':''} fiable${ks.length>1?'s':''} (✔), écart-type ${fr(sd,1)} (${fr(100*sd/mean,1)} %).`;}
+  else $('ratioCard').style.display='none';
+}
+function csv(){const head='n;date;systeme;source;consigne;f_moteur_Hz;N_moteur_tr_min;omega_rad_s;fiabilite;N_roue_tr_min;k';
+  return [head].concat(MES.map((m,i)=>{const N=m.f*60;return [i+1,m.date,m.systeme,m.source,m.consigne,fr(m.f,2),fr(N,0),fr(2*Math.PI*m.f,1),['non','douteux','fiable'][m.fiab],m.roue!=null?fr(m.roue,2):'',m.roue?fr(N/m.roue,2):''].join(';');})).join('\r\n');}
+$('btnCsv').onclick=async()=>{if(!MES.length)return;const name='mesures_son_'+new Date().toISOString().slice(0,10)+'.csv';
+  const blob=new Blob(['﻿'+csv()],{type:'text/csv'});
+  try{const file=new File([blob],name,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return;}}catch(e){if(e.name==='AbortError')return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();msg($('rMsg'),'ok','Fichier '+name+' téléchargé.');};
+$('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(csv().replace(/;/g,'\t'));msg($('rMsg'),'ok','Tableau copié : collez-le dans un tableur.');}catch(e){msg($('rMsg'),'ko','Copie impossible ici.');}};
+$('btnClear').onclick=()=>{const b=$('btnClear');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer ?';setTimeout(()=>{b.dataset.c='';b.textContent='🗑️ Tout effacer';},3000);return;}
+  b.dataset.c='';b.textContent='🗑️ Tout effacer';MES=[];saveMes();renderRes();};
+
+/* ---------- FICHIER ---------- */
+let FX=null,FS=0,FSEG=[],FRES=[],fBgW=null,fSpec=null;
+async function decode(file){const ab=await file.arrayBuffer();const ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,48000);
+  const b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});
+  const x=new Float32Array(b.length);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=d[i]/b.numberOfChannels;}return {x,fs:b.sampleRate};}
+function segment(x,fs){const w=Math.round(0.25*fs),r=[];for(let i=0;i+w<=x.length;i+=w){let s=0;for(let j=i;j<i+w;j++)s+=x[j]*x[j];r.push(Math.sqrt(s/w));}
+  const sorted=r.slice().sort((a,b)=>a-b);const lo=sorted[Math.floor(.1*sorted.length)],hi=sorted[Math.floor(.9*sorted.length)];
+  const thr=lo+0.35*(hi-lo);const out=[];let s=null;
+  for(let i=0;i<=r.length;i++){const on=i<r.length&&r[i]>thr;if(on&&s===null)s=i;if(!on&&s!==null){if((i-s)*0.25>=3)out.push([(s+2)*w,(i-1)*w]);s=null;}}
+  if(!out.length||hi<lo*1.6)return [[0,x.length]];return out;}
+$('fileBg').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';
+  try{const {x,fs}=await decode(f);const {P}=avgSpectrum(x,0,x.length);fBgW=whiten(P,fs/NF);msg($('fMsg'),'ok','Bruit de fond chargé : '+f.name+(FX?' – analyse relancée.':''));if(FX)analyseFile();}
+  catch(err){msg($('fMsg'),'ko','Impossible de lire ce fichier ('+err.message+').');}};
+$('fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';msg($('fMsg'),'wa','Analyse de '+f.name+'…');
+  try{const d=await decode(f);FX=d.x;FS=d.fs;await new Promise(r=>setTimeout(r,30));analyseFile(f.name);}catch(err){msg($('fMsg'),'ko','Impossible de lire ce fichier ('+err.message+'). Essayez un autre format (wav, mp3, m4a).');}};
+function analyseFile(name){
+  const df=FS/NF;FSEG=segment(FX,FS);FRES=FSEG.map(([a,b])=>{const {P,k}=avgSpectrum(FX,a,b);if(!k)return null;const r=detect(P,df,fBgW);r.t0=a/FS;r.t1=b/FS;return r;});
+  $('fileCard').style.display='';$('fDur').textContent=`${fr(FX.length/FS,1)} s · ${FSEG.length} palier${FSEG.length>1?'s':''} détecté${FSEG.length>1?'s':''}`;
+  drawFileSpec();selFile(FRES.findIndex(r=>r));
+  $('fTab').innerHTML='<tr><th>Palier</th><th>Temps (s)</th><th>N (tr/min)</th><th>ω (rad/s)</th><th>Fiab.</th></tr>'+
+    FRES.map((r,i)=>r?`<tr data-i="${i}"><td>${i+1}</td><td>${fr(r.t0,1)} – ${fr(r.t1,1)}</td><td>${confOf(r)?Math.round(r.f*60).toLocaleString('fr-FR'):'—'}</td><td>${confOf(r)?fr(2*Math.PI*r.f,0):'—'}</td><td>${['✖','⚠','✔'][confOf(r)]}</td></tr>`:'').join('');
+  $('fTab').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>selFile(+tr.dataset.i));
+  if(name)msg($('fMsg'),'ok',`${name} analysé.`+(fBgW?'':' Astuce : chargez aussi un fichier « bruit de fond » (robot allumé, moteurs arrêtés) pour fiabiliser la mesure.'));
+}
+function drawFileSpec(){
+  const cv=$('fspec'),c=cv.getContext('2d'),w=cv.width,h=cv.height,fDisp=SYS.fDisp,df=FS/NF;
+  const N=4096,cols=w,img=c.createImageData(w,h);const hop=Math.max(1,Math.floor((FX.length-N)/cols));
+  const win=new Float64Array(N);for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+  const colsData=[];let gmax=-1e9;
+  for(let x=0;x<cols;x++){const s=x*hop;if(s+N>FX.length){colsData.push(null);continue;}const re=new Float64Array(N);for(let i=0;i<N;i++)re[i]=FX[s+i]*win[i];const P=fftPow(re);const L=new Float32Array(h);
+    for(let y=0;y<h;y++){const f=(h-1-y)/h*fDisp;const i=Math.round(f/(FS/N));L[y]=10*Math.log10(P[i]+1e-20);}colsData.push(L);}
+  const med=new Float32Array(h);for(let y=0;y<h;y++){const v=colsData.filter(Boolean).map(L=>L[y]).sort((a,b)=>a-b);med[y]=v[Math.floor(v.length*0.3)];}
+  for(let x=0;x<cols;x++){const L=colsData[x];for(let y=0;y<h;y++){const v=L?(L[y]-med[y])/22:0;const [r,g,b]=cmap(v);const o=(y*w+x)*4;img.data[o]=r;img.data[o+1]=g;img.data[o+2]=b;img.data[o+3]=255;}}
+  c.putImageData(img,0,0);
+  c.strokeStyle='rgba(56,189,248,.9)';c.lineWidth=3;c.fillStyle='#38bdf8';c.font='bold 22px system-ui';
+  FSEG.forEach(([a,b],i)=>{const x0=a/FX.length*w,x1=b/FX.length*w;c.strokeRect(x0,2,x1-x0,h-4);c.fillText(i+1,x0+6,26);});
+  c.fillStyle='#94a3b8';c.font='18px system-ui';for(let f=250;f<fDisp;f+=250){c.fillText(f+' Hz',4,h-f/fDisp*h-2);}
+  cv.onclick=ev=>{const rect=cv.getBoundingClientRect();const t=(ev.clientX-rect.left)/rect.width*FX.length;const i=FSEG.findIndex(([a,b])=>t>=a&&t<=b);if(i>=0)selFile(i);};
+}
+function selFile(i){if(i<0||!FRES[i])return;const r=FRES[i];drawSpectrum($('fsel'),r.W,FS/NF,SYS.fDisp,confOf(r)?r.lines:[],confOf(r)?r.f:0);
+  $('fTab').querySelectorAll('tr[data-i]').forEach(tr=>tr.style.background=+tr.dataset.i===i?'rgba(56,189,248,.12)':'');}
+$('btnAddAll').onclick=()=>{let n=0;FRES.forEach((r,i)=>{if(r&&confOf(r)){addMes({source:'fichier',consigne:'palier '+(i+1),f:+r.f.toFixed(2),fiab:confOf(r),roue:null});n++;}});
+  msg($('fMsg'),'ok',n+' palier'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+' : saisissez la vitesse de la roue dans 📋 Mesures.');};
+
+/* ---------- hors ligne ---------- */
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+window.__app={detect,whiten,avgSpectrum,segment,decode,get FRES(){return FRES;}};
+</script>
+</body>
+</html>

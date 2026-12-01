@@ -1,0 +1,21 @@
+APPLICATION « MESURE AU SON » – v1.0 (01/12/2026)
+
+Contenu du dossier, à déposer TEL QUEL à la racine du dépôt GitHub :
+  index.html            l'application
+  manifest.webmanifest  description pour l'installation (« Ajouter à l'écran d'accueil »)
+  sw.js                 fonctionnement hors ligne
+  icon-192.png, icon-512.png  icônes
+
+Publication sur GitHub Pages :
+  1. Ouvrir le dépôt sur github.com → « Add file » → « Upload files ».
+  2. Glisser les 5 fichiers (pas ce LISEZMOI) → bouton « Commit changes ».
+  3. Attendre 1 à 2 minutes : l'application est en ligne à
+     https://<nom-utilisateur>.github.io/<nom-du-depot>/
+  Mise à jour : redéposer les fichiers modifiés de la même façon (ils remplacent les anciens).
+
+Test sans hébergement (sur un PC) : ouvrir index.html dans Chrome ou Edge.
+L'onglet « Fichier » fonctionne toujours ; le micro fonctionne si le PC a un micro.
+
+Validé sur les enregistrements du professeur (Maqueen Lite v4, roues dans le vide) :
+  paliers 255/200/150/100 → 10 020 / 9 558 / 9 042 / 8 141 tr/min (moteur droit),
+  rapport k ≈ 162 à 166 avec le tachymètre laser. Palier 60 : signal trop faible → « pas de peigne ».
